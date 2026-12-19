@@ -69,6 +69,41 @@ VALUES (@empresa, 'Admin CI', '{EMAIL}', '{password_hash}', 'admin', 1),
                     "-uci_schema", "-pci_only_not_a_secret", "ci_schema"],
                    input=sql, text=True, check=True)
 
+def capture_screenshots(jar):
+    """Capture the actual UI with a fresh fictitious session in CI."""
+    import base64
+    from playwright.sync_api import sync_playwright
+    out = Path("ci-screenshots")
+    out.mkdir(exist_ok=True)
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        context = browser.new_context(viewport={"width": 1440, "height": 900},
+                                      device_scale_factor=1, locale="pt-BR")
+        # Only local app and public, read-only stylesheet/font CDN requests.
+        def route(r):
+            u = parse.urlparse(r.request.url)
+            if u.netloc == "127.0.0.1:8080" or (r.request.method == "GET" and u.hostname in {
+                    "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"}):
+                r.continue_()
+            else:
+                r.abort()
+        context.route("**/*", route)
+        page = context.new_page()
+        assert page.goto(BASE + "/login.php", wait_until="networkidle").status == 200
+        assert page.locator('input[name="senha"]').input_value() == ""
+        page.screenshot(path=str(out / "login.jpg"), type="jpeg", quality=82)
+        context.add_cookies([{"name": c.name, "value": c.value, "url": BASE} for c in jar])
+        assert page.goto(BASE + "/dashboard.php", wait_until="networkidle").status == 200
+        assert page.url.endswith("/dashboard.php") and "Dashboard" in page.content()
+        page.screenshot(path=str(out / "dashboard.jpg"), type="jpeg", quality=82)
+        browser.close()
+    # Public synthetic images only; transport chunks for repository publication.
+    for file in sorted(out.glob("*.jpg")):
+        encoded = base64.b64encode(file.read_bytes()).decode()
+        for i in range(0, len(encoded), 3000):
+            print(f"SCREENSHOT {file.name} {i // 3000}: {encoded[i:i+3000]}")
+        print(f"SCREENSHOT_END {file.name} {len(encoded)}")
+
 def main():
     assert os.environ.get("GITHUB_ACTIONS") == "true", "CI only"
     assert not CONFIG.exists(), "Refusing to overwrite configuration"
@@ -115,6 +150,8 @@ def main():
                 assert before != after, "Session ID not rotated"
                 dashboard = http(browser, "/dashboard.php")
                 assert dashboard[0] == 200 and len(dashboard[2]) > 500 and "Dashboard" in dashboard[2], dashboard[0]
+                if os.environ.get("CAPTURE_SCREENSHOTS") == "1":
+                    capture_screenshots(jar)
                 expect_redirect(http(browser, "/logout.php"), "/login.php")
                 expect_redirect(http(browser, "/dashboard.php"), "/login.php")
                 print("PASS: unauthenticated access, CSRF, invalid login, inactive user, valid login, session rotation, dashboard and logout")
