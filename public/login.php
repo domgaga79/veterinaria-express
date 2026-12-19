@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?= csrf_field() ?>
         <div>
           <label class="form-label">E-mail</label>
-          <input type="email" name="email" class="form-control form-control-lg" value="<?= h($_POST['email'] ?? 'admin@veterinaria.local') ?>" required autofocus>
+          <input type="email" name="email" class="form-control form-control-lg" value="<?= h($_POST['email'] ?? '') ?>" required autofocus>
         </div>
         <div>
           <label class="form-label">Senha</label>
@@ -54,11 +54,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
         <button class="btn btn-success btn-lg w-100"><i class="bi bi-shield-lock me-1"></i> Entrar</button>
       </form>
-      <div class="login-note mt-4">
-        <strong>Acesso inicial:</strong><br>
-        E-mail: <code>admin@veterinaria.local</code><br>
-        Senha: <code>123456</code><br>
-      </div>
     </div>
   </section>
 </body>

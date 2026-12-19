@@ -1,0 +1,47 @@
+name: PHP + MariaDB - autenticação HTTP
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      db:
+        image: mariadb:10.11
+        env:
+          MARIADB_RANDOM_ROOT_PASSWORD: 'yes'
+          MARIADB_DATABASE: ci_schema
+          MARIADB_USER: ci_schema
+          MARIADB_PASSWORD: ci_only_not_a_secret
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - name: Importar schema descartável
+        env:
+          DB_CONTAINER: ${{ job.services.db.id }}
+        run: docker exec -i "$DB_CONTAINER" mariadb -uci_schema -pci_only_not_a_secret ci_schema < database/schema.sql
+      - name: Exercitar autenticação HTTP local
+        env:
+          DB_CONTAINER: ${{ job.services.db.id }}
+          DB_PORT: ${{ job.services.db.ports[3306] }}
+        run: python3 tests/auth_smoke.py
