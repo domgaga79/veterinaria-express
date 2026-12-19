@@ -99,14 +99,22 @@ O workflow de autenticação permite gerar novas capturas pela opção **Run wor
 
 ## Telas do sistema
 
-Capturas reais do sistema em homologação, com banco descartável e sem dados de clientes. A tela de acesso abaixo mostra o modo normal (sem preenchimento automático).
+Capturas reais geradas em homologação isolada, com registros inteiramente fictícios. O login de demonstração é preenchido automaticamente somente quando o modo de teste está habilitado.
 
 ### Painel principal
 
-![Painel — veterinaria express](docs/screenshots/dashboard.jpg)
+![Painel principal — veterinaria-express](docs/screenshots/dashboard.jpg)
 
-### Tela de login
+### Cadastro de tutores
 
-![Login — veterinaria express](docs/screenshots/login.jpg)
+![Cadastro de tutores — veterinaria-express](docs/screenshots/tutores.jpg)
 
-[Execução que gerou as imagens](https://github.com/domgaga79/veterinaria-express/actions/runs/50482357403).
+### Cadastro de pets
+
+![Cadastro de pets — veterinaria-express](docs/screenshots/pets.jpg)
+
+### Acesso de demonstração
+
+![Acesso de demonstração — veterinaria-express](docs/screenshots/login.jpg)
+
+[Execução que gerou as capturas](https://github.com/domgaga79/veterinaria-express/actions/runs/50483250807).

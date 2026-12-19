@@ -104,14 +104,6 @@ def capture_screenshots(jar):
             assert page.url.endswith("/" + module + ".php") and marker in page.content(), module
             page.screenshot(path=str(out / (module + ".jpg")), type="jpeg", quality=76)
         browser.close()
-    # Transfer of verified fictitious screenshots for this documentation update only.
-    import base64
-    if os.environ.get("PUBLISH_PREVIEW") == "1":
-        for file in sorted(out.glob("*.jpg")):
-            encoded = base64.b64encode(file.read_bytes()).decode()
-            for i in range(0, len(encoded), 3000):
-                print(f"SCREENSHOT {file.name} {i // 3000}: {encoded[i:i+3000]}")
-            print(f"SCREENSHOT_END {file.name} {len(encoded)}")
 
 
 def main():
