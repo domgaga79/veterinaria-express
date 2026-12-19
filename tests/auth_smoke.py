@@ -9,9 +9,10 @@ from html.parser import HTMLParser
 from urllib import request, parse, error
 
 BASE = "http://127.0.0.1:8080"
-EMAIL = "admin@example.invalid"
+DEMO = os.environ.get("CAPTURE_SCREENSHOTS") == "1"
+EMAIL = "admin@veterinaria.local" if DEMO else "admin@example.invalid"
 INACTIVE = "inactive@example.invalid"
-PASSWORD = secrets.token_urlsafe(32)
+PASSWORD = "123456" if DEMO else secrets.token_urlsafe(32)
 CONFIG = Path("config/config.php")
 TEMPLATE = Path("config/config.example.php")
 POST_PATH = "/login.php"
@@ -71,7 +72,6 @@ VALUES (@empresa, 'Admin CI', '{EMAIL}', '{password_hash}', 'admin', 1),
 
 def capture_screenshots(jar):
     """Capture the actual UI with a fresh fictitious session in CI."""
-    import base64
     from playwright.sync_api import sync_playwright
     out = Path("ci-screenshots")
     out.mkdir(exist_ok=True)
@@ -90,19 +90,15 @@ def capture_screenshots(jar):
         context.route("**/*", route)
         page = context.new_page()
         assert page.goto(BASE + "/login.php", wait_until="networkidle").status == 200
-        assert page.locator('input[name="senha"]').input_value() == ""
+        assert page.locator('input[name="email"]').input_value() == EMAIL
+        assert page.locator('input[name="senha"]').input_value() == PASSWORD
         page.screenshot(path=str(out / "login.jpg"), type="jpeg", quality=82)
         context.add_cookies([{"name": c.name, "value": c.value, "url": BASE} for c in jar])
         assert page.goto(BASE + "/dashboard.php", wait_until="networkidle").status == 200
         assert page.url.endswith("/dashboard.php") and "Dashboard" in page.content()
         page.screenshot(path=str(out / "dashboard.jpg"), type="jpeg", quality=82)
         browser.close()
-    # Public synthetic images only; transport chunks for repository publication.
-    for file in sorted(out.glob("*.jpg")):
-        encoded = base64.b64encode(file.read_bytes()).decode()
-        for i in range(0, len(encoded), 3000):
-            print(f"SCREENSHOT {file.name} {i // 3000}: {encoded[i:i+3000]}")
-        print(f"SCREENSHOT_END {file.name} {len(encoded)}")
+
 
 def main():
     assert os.environ.get("GITHUB_ACTIONS") == "true", "CI only"
@@ -122,7 +118,7 @@ def main():
         CONFIG.write_text(config)
         seed()
         with open("php-smoke.log", "w+") as log:
-            server = subprocess.Popen(["php", "-S", "127.0.0.1:8080", "-t", "public"], stdout=log, stderr=log)
+            server = subprocess.Popen(["php", "-S", "127.0.0.1:8080", "-t", "public"], stdout=log, stderr=log, env={**os.environ, "BACURI_DEMO": "1" if DEMO else "0"})
             try:
                 browser, jar = client()
                 for _ in range(30):
