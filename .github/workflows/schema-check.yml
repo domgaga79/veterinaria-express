@@ -1,0 +1,43 @@
+name: MariaDB - validação do schema
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      db:
+        image: mariadb:10.11
+        env:
+          MARIADB_RANDOM_ROOT_PASSWORD: 'yes'
+          MARIADB_DATABASE: ci_schema
+          MARIADB_USER: ci_schema
+          MARIADB_PASSWORD: ci_only_not_a_secret
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Importar estrutura em banco descartável
+        env:
+          DB_CONTAINER: ${{ job.services.db.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -i "$DB_CONTAINER" mariadb -uci_schema -pci_only_not_a_secret ci_schema < database/schema.sql
+          docker exec "$DB_CONTAINER" mariadb -N -B -uci_schema -pci_only_not_a_secret ci_schema -e "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'ci_schema' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME" | LC_ALL=C sort > actual.txt
+          printf '%s\n' empresas usuarios tutores pets agenda atendimentos vacinas vacina_aplicacoes servicos produtos estoque_movimentos caixas vendas venda_itens logs | LC_ALL=C sort > expected.txt
+          diff -u expected.txt actual.txt
+          test "$(docker exec "$DB_CONTAINER" mariadb -N -B -uci_schema -pci_only_not_a_secret ci_schema -e 'SELECT COUNT(*) FROM usuarios')" = 0
+          printf 'Schema validado: 15 tabelas; nenhuma conta inicial.\n'
