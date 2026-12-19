@@ -41,18 +41,19 @@ jobs:
           DB_CONTAINER: ${{ job.services.db.id }}
         run: docker exec -i "$DB_CONTAINER" mariadb -uci_schema -pci_only_not_a_secret ci_schema < database/schema.sql
       - name: Preparar navegador para capturas de homologação
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[capturas-operacionais]'))
         run: |
           python3 -m pip install playwright==1.51.0
           python3 -m playwright install chromium --with-deps
       - name: Exercitar autenticação HTTP local
         env:
           DB_CONTAINER: ${{ job.services.db.id }}
-          CAPTURE_SCREENSHOTS: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          PUBLISH_PREVIEW: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[capturas-operacionais]') && '1' || '0' }}
+          CAPTURE_SCREENSHOTS: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[capturas-operacionais]'))) && '1' || '0' }}
           DB_PORT: ${{ job.services.db.ports[3306] }}
         run: python3 tests/auth_smoke.py
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[capturas-operacionais]'))
         with:
           name: telas-demonstrativas
           path: ci-screenshots/*.jpg
