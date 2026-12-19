@@ -113,8 +113,18 @@ Capturas reais geradas em homologação isolada, com registros inteiramente fict
 
 ![Cadastro de pets — veterinaria-express](docs/screenshots/pets.jpg)
 
+### Agenda de atendimentos
+
+![Agenda de atendimentos — veterinaria-express](docs/screenshots/agenda.jpg)
+
+### Prontuário e atendimentos
+
+![Prontuário e atendimentos — veterinaria-express](docs/screenshots/atendimentos.jpg)
+
 ### Acesso de demonstração
 
 ![Acesso de demonstração — veterinaria-express](docs/screenshots/login.jpg)
 
 [Execução que gerou as capturas](https://github.com/domgaga79/veterinaria-express/actions/runs/50483250807).
+
+[Execução das telas operacionais](https://github.com/domgaga79/veterinaria-express/actions/runs/50483929046).
