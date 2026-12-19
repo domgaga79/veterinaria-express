@@ -66,6 +66,8 @@ SET @empresa = LAST_INSERT_ID();
 INSERT INTO usuarios (empresa_id, nome, email, senha_hash, role, ativo)
 VALUES (@empresa, 'Admin CI', '{EMAIL}', '{password_hash}', 'admin', 1),
        (@empresa, 'Inativo CI', '{INACTIVE}', '{password_hash}', 'admin', 0);"""
+    if DEMO:
+        sql += "\n" + Path("tests/demo_fixture.sql").read_text()
     subprocess.run(["docker", "exec", "-i", os.environ["DB_CONTAINER"], "mariadb",
                     "-uci_schema", "-pci_only_not_a_secret", "ci_schema"],
                    input=sql, text=True, check=True)
@@ -77,7 +79,7 @@ def capture_screenshots(jar):
     out.mkdir(exist_ok=True)
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        context = browser.new_context(viewport={"width": 1440, "height": 900},
+        context = browser.new_context(viewport={"width": 1280, "height": 800},
                                       device_scale_factor=1, locale="pt-BR")
         # Only local app and public, read-only stylesheet/font CDN requests.
         def route(r):
@@ -92,12 +94,24 @@ def capture_screenshots(jar):
         assert page.goto(BASE + "/login.php", wait_until="networkidle").status == 200
         assert page.locator('input[name="email"]').input_value() == EMAIL
         assert page.locator('input[name="senha"]').input_value() == PASSWORD
-        page.screenshot(path=str(out / "login.jpg"), type="jpeg", quality=82)
+        page.screenshot(path=str(out / "login.jpg"), type="jpeg", quality=76)
         context.add_cookies([{"name": c.name, "value": c.value, "url": BASE} for c in jar])
         assert page.goto(BASE + "/dashboard.php", wait_until="networkidle").status == 200
         assert page.url.endswith("/dashboard.php") and "Dashboard" in page.content()
-        page.screenshot(path=str(out / "dashboard.jpg"), type="jpeg", quality=82)
+        page.screenshot(path=str(out / "dashboard.jpg"), type="jpeg", quality=76)
+        for module, marker in [["tutores","Tutor Demo A"],["pets","Luna Demo"]]:
+            assert page.goto(BASE + "/" + module + ".php", wait_until="networkidle").status == 200
+            assert page.url.endswith("/" + module + ".php") and marker in page.content(), module
+            page.screenshot(path=str(out / (module + ".jpg")), type="jpeg", quality=76)
         browser.close()
+    # Transfer of verified fictitious screenshots for this documentation update only.
+    import base64
+    if os.environ.get("PUBLISH_PREVIEW") == "1":
+        for file in sorted(out.glob("*.jpg")):
+            encoded = base64.b64encode(file.read_bytes()).decode()
+            for i in range(0, len(encoded), 3000):
+                print(f"SCREENSHOT {file.name} {i // 3000}: {encoded[i:i+3000]}")
+            print(f"SCREENSHOT_END {file.name} {len(encoded)}")
 
 
 def main():
