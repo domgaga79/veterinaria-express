@@ -1,13 +1,14 @@
 # Veterinária Express
 
+**Site do projeto:** [veterinaria.bacuridigital.com](https://veterinaria.bacuridigital.com) · [Catálogo Bacuri Digital](https://github.com/domgaga79/bacuri-sistemas)
+
+> **Escopo deste repositório:** importação inicial parcial do código-fonte. A estrutura SQL foi extraída sem dados de produção; credenciais, dados pessoais e dependências adicionais não acompanham a publicação. A instalação completa ainda precisa ser validada.
+
 Sistema web PHP/MySQL para clínica veterinária, pet shop, banho e tosa, agenda, prontuário, vacinas, estoque e caixa.
 
 ## Acesso inicial
 
-- E-mail: `admin@veterinaria.local`
-- Senha: `123456`
-
-Altere a senha em **Usuários** após instalar.
+A importação não inclui contas pré-configuradas nem dados iniciais de produção. Crie usuários autorizados no ambiente de teste e defina senhas próprias.
 
 ## Requisitos
 
@@ -16,21 +17,13 @@ Altere a senha em **Usuários** após instalar.
 - Extensão PDO MySQL ativa
 - Hospedagem Apache ou similar
 
-## Instalação
+## Instalação no ambiente de teste
 
-1. Crie um banco MySQL, por exemplo: `bacuridi_veterinaria`.
-2. Importe o arquivo `banco_veterinaria_express.sql` pelo phpMyAdmin.
-3. Edite `config/config.php` com os dados reais do banco:
-
-```php
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'bacuridi_veterinaria');
-define('DB_USER', 'seu_usuario');
-define('DB_PASS', 'sua_senha');
-```
-
-4. Envie os arquivos para a hospedagem.
-5. Acesse `public/login.php`.
+1. Prepare um ambiente PHP e MySQL/MariaDB compatível com os requisitos do projeto.
+2. Crie um banco vazio exclusivamente para teste e revise [database/schema.sql](database/schema.sql) antes de importá-lo. O arquivo contém estrutura selecionada; ajustes e dados iniciais podem ser necessários.
+3. Copie `config/config.example.php` para `config/config.php` e configure as credenciais localmente. Não comite o arquivo de configuração real.
+4. Configure a raiz pública conforme a estrutura da aplicação e valide autenticação, permissões e os módulos antes de qualquer implantação.
+5. Crie os usuários iniciais por um procedimento administrativo seguro; não reutilize credenciais de demonstração.
 
 ## Estrutura
 
@@ -40,7 +33,7 @@ config/               Configuração do sistema
 public/               Páginas acessíveis pelo navegador
 public/assets/        CSS, JS e imagens
 storage/              Uploads e PDFs futuros
-banco_*.sql           Script do banco de dados
+database/schema.sql           Script do banco de dados
 ```
 
 ## Módulos incluídos
